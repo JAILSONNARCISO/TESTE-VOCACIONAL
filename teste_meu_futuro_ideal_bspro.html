@@ -1,0 +1,163 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meu Futuro Ideal - Teste Vocacional</title>
+  <style>
+    body { font-family: 'Poppins', sans-serif; background-color: #f4f7fb; color: #333; margin: 0; padding: 0; }
+    .container { max-width: 800px; margin: 40px auto; background: #fff; border-radius: 20px; padding: 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    h1 { text-align: center; color: #1e88e5; }
+    p { text-align: center; font-size: 1rem; color: #555; }
+    .question { margin-bottom: 20px; }
+    .question h3 { font-size: 1.1rem; color: #222; }
+    label.option { display: block; margin: 6px 0; background: #f0f4ff; padding: 8px; border-radius: 10px; cursor: pointer; transition: all 0.2s; }
+    label.option:hover { background: #dce8ff; }
+    button { display: block; width: 100%; padding: 12px; border: none; background: #1e88e5; color: white; border-radius: 12px; font-size: 1rem; cursor: pointer; transition: 0.3s; margin-top: 10px; }
+    button:hover { background: #1565c0; }
+    .result { margin-top: 30px; padding: 20px; border-radius: 15px; background: #e3f2fd; display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>BSPRO - Meu Futuro Ideal</h1>
+    <p>Responda as perguntas abaixo e descubra seu perfil profissional!</p>
+
+    <!-- substituir o action pelo seu endpoint do Formspree -->
+    <form id="quizForm" action="https://formspree.io/f/xpwyeyko" method="POST" onsubmit="return prepareAndSubmit(event)">
+      <label>Seu e-mail:
+        <input type="email" name="email" placeholder="Digite seu e-mail" required>
+      </label>
+
+      <div id="questions"></div>
+
+      <button type="button" onclick="calculateResult()">Ver Resultado</button>
+
+      <!-- Campo oculto que enviará o resultado (letra + interpretação) -->
+      <input type="hidden" name="resultado" id="resultadoHidden">
+
+      <!-- Botão real de envio para o Formspree -->
+      <button type="submit">Enviar resultado por e-mail</button>
+    </form>
+
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    const questions = [
+      '1. Em um trabalho de grupo, eu costumo:',
+      '2. Eu me sinto mais satisfeito quando:',
+      '3. Na escola, minhas matérias preferidas envolvem:',
+      '4. Quando tenho um problema difícil, eu:',
+      '5. As pessoas me veem como alguém:',
+      '6. Eu me sinto realizado quando:',
+      '7. Eu prefiro atividades que envolvem:',
+      '8. Se eu tivesse que escolher um projeto escolar, seria:',
+      '9. No futuro, quero um trabalho que me permita:',
+      '10. Em um ambiente ideal de trabalho, eu prefiro:'
+    ];
+
+    const options = [
+      ['A) Organizar tarefas e manter o grupo focado.', 'B) Ajudar colegas e incentivar o grupo.', 'C) Ter ideias criativas.', 'D) Fazer pesquisas e trazer dados.', 'E) Trabalhar com ferramentas.', 'F) Pensar em maneiras de transformar o projeto em algo rentável.'],
+      ['A) Liderar uma equipe com sucesso.', 'B) Ajudar alguém.', 'C) Criar algo novo.', 'D) Descobrir como algo funciona.', 'E) Colocar a mão na massa.', 'F) Ver resultados concretos e crescimento.'],
+      ['A) Gestão e atualidades.', 'B) Biologia e psicologia.', 'C) Artes e design.', 'D) Matemática e física.', 'E) Educação física ou robótica.', 'F) Empreendedorismo e marketing.'],
+      ['A) Planejar soluções.', 'B) Buscar consenso.', 'C) Pensar de forma original.', 'D) Analisar e testar hipóteses.', 'E) Experimentar.', 'F) Buscar solução lucrativa.'],
+      ['A) Responsável e decidido.', 'B) Empático e prestativo.', 'C) Criativo e espontâneo.', 'D) Lógico e detalhista.', 'E) Prático e trabalhador.', 'F) Ambicioso e persuasivo.'],
+      ['A) As coisas estão sob controle.', 'B) Posso ajudar alguém.', 'C) Expresso minha imaginação.', 'D) Aprendo algo novo.', 'E) Termino algo com resultado visível.', 'F) Convenço alguém das minhas ideias.'],
+      ['A) Planejamento e liderança.', 'B) Comunicação interpessoal.', 'C) Expressão artística.', 'D) Pesquisa e análise.', 'E) Trabalho manual.', 'F) Desafios e negociações.'],
+      ['A) Organizar um evento.', 'B) Ação social.', 'C) Criar arte.', 'D) Experimento científico.', 'E) Construir um protótipo.', 'F) Criar miniempresa.'],
+      ['A) Liderar e decidir.', 'B) Ajudar pessoas.', 'C) Criar e inovar.', 'D) Resolver problemas complexos.', 'E) Fazer algo prático.', 'F) Crescer financeiramente.'],
+      ['A) Estrutura e metas claras.', 'B) Cooperação e apoio.', 'C) Liberdade e estética.', 'D) Pesquisa e concentração.', 'E) Ação e movimento.', 'F) Competição e resultados.']
+    ];
+
+    const resultTexts = {
+      A: 'Empreendedor / Líder — Você é confiante e gosta de desafios. Profissões: Administração, Direito, Marketing.',
+      B: 'Social / Cuidador — Você tem empatia e gosta de ajudar. Profissões: Psicologia, Pedagogia, Enfermagem.',
+      C: 'Artístico / Criativo — Valoriza autenticidade e liberdade. Profissões: Design, Arquitetura, Artes.',
+      D: 'Investigador / Analítico — É curioso e lógico. Profissões: Engenharia, Ciência da Computação, Medicina.',
+      E: 'Prático / Realista — Gosta de ação e resultados. Profissões: Técnicas, Gastronomia, Logística.',
+      F: 'Comercial / Estrategista — Pensa em resultados e oportunidades. Profissões: Administração, Economia, Negócios.'
+    };
+
+    // Renderiza perguntas
+    const qContainer = document.getElementById('questions');
+    questions.forEach((q, i) => {
+      const div = document.createElement('div');
+      div.classList.add('question');
+      let html = `<h3>${q}</h3>`;
+      options[i].forEach((opt, idx) => {
+        const letter = String.fromCharCode(65 + idx);
+        html += `<label class="option"><input type='radio' name='q${i}' value='${letter}' required> ${opt}</label>`;
+      });
+      div.innerHTML = html;
+      qContainer.appendChild(div);
+    });
+
+    // calcula resultado e retorna objeto com detalhes
+    function computeResult() {
+      const form = document.getElementById('quizForm');
+      const formData = new FormData(form);
+
+      // checar se todas as 10 perguntas foram respondidas
+      const answers = [];
+      for (let i = 0; i < questions.length; i++) {
+        const v = formData.get(`q${i}`);
+        answers.push(v);
+      }
+      // se alguma estiver vazia -> retornar erro
+      if (answers.includes(null)) {
+        return { ok: false, message: 'Por favor responda todas as perguntas antes de ver/enviar o resultado.' };
+      }
+
+      // contar letras
+      const counts = {A:0,B:0,C:0,D:0,E:0,F:0};
+      answers.forEach(val => { if (counts[val] !== undefined) counts[val]++; });
+
+      const max = Math.max(...Object.values(counts));
+      // encontrar todas as letras com esse max (para caso de empate)
+      const winners = Object.keys(counts).filter(k => counts[k] === max);
+
+      // escolher dominante (prioridade A->B->C... para desempate)
+      const priority = ['A','B','C','D','E','F'];
+      const dominant = priority.find(p => winners.includes(p));
+
+      // montar texto interpretativo (inclui info sobre empate se houver)
+      let interp = resultTexts[dominant] || '';
+      if (winners.length > 1) {
+        interp += `\n\nObservação: houve empate entre as letras: ${winners.join(', ')}. Considere o perfil misto ou repita o teste para maior clareza.`;
+      }
+
+      return { ok: true, dominant, interpretation: interp, counts };
+    }
+
+    // chamada usada pelo botão "Ver Resultado"
+    function calculateResult() {
+      const res = computeResult();
+      if (!res.ok) {
+        alert(res.message);
+        return;
+      }
+      const resultDiv = document.getElementById('result');
+      resultDiv.style.display = 'block';
+      resultDiv.innerHTML = `<h2>Seu Perfil: ${res.dominant}</h2><p>${res.interpretation.replace(/\n/g,'<br>')}</p>`;
+      // preencher campo oculto que será enviado ao Formspree
+      document.getElementById('resultadoHidden').value = `Letra: ${res.dominant}\n${res.interpretation}`;
+      // rolar para o resultado
+      window.scrollTo(0, document.body.scrollHeight);
+    }
+
+    // função executada antes do submit para garantir que resultadoHidden esteja preenchido
+    function prepareAndSubmit(event) {
+      const res = computeResult();
+      if (!res.ok) {
+        alert(res.message);
+        event.preventDefault();
+        return false;
+      }
+      document.getElementById('resultadoHidden').value = `Letra: ${res.dominant}\n${res.interpretation}`;
+      // permitir envio
+      return true;
+    }
+  </script>
+</body>
+</html>
